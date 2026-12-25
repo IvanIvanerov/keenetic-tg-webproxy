@@ -1,0 +1,37 @@
+[Unit]
+Description=Telegram MTProto WebSocket bridge proxy (tg-ws-proxy-rs)
+Documentation=https://github.com/valnesfjord/tg-ws-proxy-rs
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=tgwebproxy
+Group=tgwebproxy
+EnvironmentFile=/etc/keenetic-tg-webproxy/tg-ws-proxy-rs.env
+# Direct WebSocket endpoints (kwsN.web.telegram.org) per DC.
+#   kws1/kws3 -> 149.154.174.100
+#   kws2/kws4 -> 149.154.167.220
+#   kws5      -> 149.154.170.100
+# 203 is Telegram's test DC and is kept for completeness.
+ExecStart=/opt/keenetic-tg-webproxy/bin/tg-ws-proxy --host ${TG_HOST} --port ${TG_PORT} --dc-ip 1:149.154.174.100 --dc-ip 2:149.154.167.220 --dc-ip 3:149.154.174.100 --dc-ip 4:149.154.167.220 --dc-ip 5:149.154.170.100 --dc-ip 203:91.105.192.100 --pool-auto-renew
+Restart=always
+RestartSec=3
+LimitNOFILE=65536
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=tg-ws-proxy-rs
+
+[Install]
+WantedBy=multi-user.target

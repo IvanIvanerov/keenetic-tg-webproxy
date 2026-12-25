@@ -1,0 +1,31 @@
+[Unit]
+Description=HTTP/WebSocket and raw MTProto ingress for KeenDNS
+After=network-online.target tg-ws-proxy-rs.service tproxy-server.service
+Wants=network-online.target tg-ws-proxy-rs.service tproxy-server.service
+
+[Service]
+Type=simple
+User=tgwebproxy
+Group=tgwebproxy
+EnvironmentFile=/etc/keenetic-tg-webproxy/ingress.env
+ExecStart=/opt/keenetic-tg-webproxy/bin/tg-webproxy-ingress -listen ${LISTEN} -http-backend ${HTTP_BACKEND} -raw-backend ${RAW_BACKEND} -public-host ${PUBLIC_HOSTNAME} -admin-listen ${ADMIN_LISTEN}
+Restart=always
+RestartSec=2
+LimitNOFILE=65536
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=tg-webproxy-ingress
+
+[Install]
+WantedBy=multi-user.target

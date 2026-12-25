@@ -1,0 +1,65 @@
+name: Bug report
+description: Report something that does not work as documented
+title: "[bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! Please do **not** include real proxy secrets,
+        live `tg://webproxy` links, production hostnames, or private IPs. Use
+        `proxy.example.com` and `192.0.2.x` instead. For security issues, follow
+        SECURITY.md instead of opening a public issue.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: Describe the actual behaviour and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Run sudo ./scripts/install.sh --hostname proxy.example.com
+        2. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Project version / commit
+      placeholder: v0.1.0 or commit SHA
+    validations:
+      required: true
+  - type: input
+    id: host
+    attributes:
+      label: Host OS and architecture
+      placeholder: Debian 12, x86_64
+    validations:
+      required: true
+  - type: input
+    id: client
+    attributes:
+      label: Telegram client and version
+      placeholder: Telegram Desktop 7.5.4 Linux
+  - type: input
+    id: router
+    attributes:
+      label: Keenetic router / KeenDNS mode
+      placeholder: Keenetic Giga, KeenDNS cloud HTTP proxy
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: |
+        Output of `sudo ./scripts/doctor.sh` and relevant sanitized journal lines.
+        Redact secrets, tokens, hostnames, and IPs.
+      render: text
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else
+      description: Config changes, unusual network setup, etc.

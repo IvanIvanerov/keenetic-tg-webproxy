@@ -1,0 +1,55 @@
+{
+  "name": "keenetic-tg-webproxy",
+  "version": "0.1.0",
+  "description": "Telegram WEB proxy behind KeenDNS: one-command installer and CLI for a Linux LAN host",
+  "keywords": [
+    "telegram",
+    "web-proxy",
+    "mtproto",
+    "keendns",
+    "keenetic",
+    "tproxy",
+    "wss",
+    "proxy"
+  ],
+  "license": "MIT",
+  "author": "keenetic-tg-webproxy contributors",
+  "type": "commonjs",
+  "bin": {
+    "keenetic-tg-webproxy": "bin/tg-webproxy.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "files": [
+    "bin/",
+    "scripts/",
+    "deploy/",
+    "examples/",
+    "tools/",
+    "cmd/",
+    "internal/",
+    "docs/",
+    "go.mod",
+    "Makefile",
+    "README.md",
+    "README.ru.md",
+    "CHANGELOG.md",
+    "SECURITY.md",
+    "THIRD_PARTY_NOTICES.md"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/IvanIvanerov/keenetic-tg-webproxy.git"
+  },
+  "homepage": "https://github.com/IvanIvanerov/keenetic-tg-webproxy#readme",
+  "bugs": {
+    "url": "https://github.com/IvanIvanerov/keenetic-tg-webproxy/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "test": "make ci"
+  }
+}

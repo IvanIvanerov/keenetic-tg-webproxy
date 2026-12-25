@@ -1,0 +1,31 @@
+[Unit]
+Description=Telegram WEB proxy relay (tproxy-server)
+Documentation=https://github.com/telegramdesktop/tproxy-server
+After=network-online.target tg-ws-proxy-rs.service
+Wants=network-online.target tg-ws-proxy-rs.service
+
+[Service]
+Type=simple
+User=tgwebproxy
+Group=tgwebproxy
+ExecStart=/opt/keenetic-tg-webproxy/bin/tproxy-server -config /etc/keenetic-tg-webproxy/config.json
+Restart=always
+RestartSec=2
+LimitNOFILE=65536
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=tproxy-server
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,25 @@
+# Build output and local artifacts
+/dist/
+bin/tg-webproxy-ingress
+*.bak
+*.bak-*
+*.orig
+*.rej
+*.pyc
+__pycache__/
+.pytest_cache/
+*.tgz
+node_modules/
+
+# Local secrets and runtime configuration (never commit)
+config.env
+*.key
+*.env
+tg-webproxy-link.txt
+client/tg-webproxy-link.txt
+
+# Editor/OS noise
+.DS_Store
+*.swp
+.idea/
+.vscode/

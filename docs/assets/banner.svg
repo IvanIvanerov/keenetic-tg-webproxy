@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-label="Keenetic TG WebProxy — Telegram WEB proxy behind KeenDNS">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0a1220"/>
+      <stop offset="0.55" stop-color="#0e1a2b"/>
+      <stop offset="1" stop-color="#102a2a"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5eead4"/>
+      <stop offset="1" stop-color="#38bdf8"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#ffffff" stroke-opacity="0.035"/>
+    </pattern>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="18" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <rect width="1200" height="320" rx="18" fill="url(#bg)"/>
+  <rect width="1200" height="320" rx="18" fill="url(#grid)"/>
+  <circle cx="1090" cy="40" r="120" fill="#2dd4bf" opacity="0.08" filter="url(#glow)"/>
+  <circle cx="80" cy="300" r="150" fill="#38bdf8" opacity="0.06" filter="url(#glow)"/>
+
+  <!-- Left: title block -->
+  <g font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif">
+    <rect x="56" y="42" width="282" height="30" rx="15" fill="#5eead4" fill-opacity="0.12" stroke="#5eead4" stroke-opacity="0.35"/>
+    <circle cx="74" cy="57" r="4" fill="#5eead4"/>
+    <text x="88" y="62" fill="#99f6e4" font-size="13" font-weight="600" letter-spacing="1.2">KEENDNS · TELEGRAM WEB PROXY</text>
+
+    <text x="56" y="140" fill="#f8fafc" font-size="56" font-weight="800" letter-spacing="-1.5">keenetic-tg-webproxy</text>
+    <text x="58" y="182" fill="#a7b6c8" font-size="21" font-weight="400">Telegram WEB proxy behind your KeenDNS domain</text>
+    <text x="58" y="212" fill="#7f93a8" font-size="17" font-weight="400">No router changes. No port forwarding. No client-side tunnel.</text>
+
+    <g font-size="13" font-weight="600" fill="#cfe9e4">
+      <rect x="56" y="252" width="132" height="32" rx="16" fill="#ffffff" fill-opacity="0.05" stroke="#ffffff" stroke-opacity="0.12"/>
+      <text x="122" y="273" text-anchor="middle">Router untouched</text>
+      <rect x="198" y="252" width="152" height="32" rx="16" fill="#ffffff" fill-opacity="0.05" stroke="#ffffff" stroke-opacity="0.12"/>
+      <text x="274" y="273" text-anchor="middle">HTTPS / WSS on 443</text>
+      <rect x="360" y="252" width="142" height="32" rx="16" fill="#ffffff" fill-opacity="0.05" stroke="#ffffff" stroke-opacity="0.12"/>
+      <text x="431" y="273" text-anchor="middle">One LAN port</text>
+    </g>
+  </g>
+
+  <!-- Right: flow diagram -->
+  <g font-family="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="13">
+    <rect x="720" y="38" width="424" height="244" rx="16" fill="#07101c" fill-opacity="0.55" stroke="#ffffff" stroke-opacity="0.08"/>
+
+    <!-- Row 1: client -> KeenDNS -> host -->
+    <g>
+      <rect x="746" y="66" width="104" height="46" rx="10" fill="#15263d" stroke="#33557c"/>
+      <text x="798" y="86" text-anchor="middle" fill="#f1f5f9" font-weight="700">Telegram</text>
+      <text x="798" y="102" text-anchor="middle" fill="#8fa6be" font-size="11">WEB Proxy</text>
+
+      <path d="M850 89h30" stroke="url(#accent)" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M878 83l7 6-7 6" fill="none" stroke="#5eead4" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+      <rect x="888" y="66" width="112" height="46" rx="10" fill="#15263d" stroke="#33557c"/>
+      <text x="944" y="86" text-anchor="middle" fill="#f1f5f9" font-weight="700">KeenDNS</text>
+      <text x="944" y="102" text-anchor="middle" fill="#8fa6be" font-size="11">TLS · :443</text>
+
+      <path d="M1000 89h28" stroke="url(#accent)" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M1026 83l7 6-7 6" fill="none" stroke="#5eead4" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+      <rect x="1036" y="60" width="88" height="58" rx="10" fill="#132b2a" stroke="#2dd4bf" stroke-opacity="0.55"/>
+      <text x="1080" y="83" text-anchor="middle" fill="#f1f5f9" font-weight="700">Host</text>
+      <text x="1080" y="99" text-anchor="middle" fill="#99f6e4" font-size="11">:8004</text>
+    </g>
+
+    <!-- divider -->
+    <path d="M746 132h372" stroke="#ffffff" stroke-opacity="0.07"/>
+
+    <!-- Row 2 branches -->
+    <g>
+      <path d="M944 122v22" stroke="#4b6787" stroke-width="2"/>
+      <path d="M822 144h244" stroke="#4b6787" stroke-width="2"/>
+      <path d="M822 144v22" stroke="#4b6787" stroke-width="2"/>
+      <path d="M1066 144v22" stroke="#4b6787" stroke-width="2"/>
+
+      <rect x="750" y="168" width="144" height="46" rx="10" fill="#15263d" stroke="#33557c"/>
+      <text x="822" y="188" text-anchor="middle" fill="#f1f5f9" font-weight="700">HTTP / WebSocket</text>
+      <text x="822" y="203" text-anchor="middle" fill="#8fa6be" font-size="11">to relay :8082</text>
+
+      <rect x="994" y="168" width="144" height="46" rx="10" fill="#15263d" stroke="#33557c"/>
+      <text x="1066" y="188" text-anchor="middle" fill="#f1f5f9" font-weight="700">Raw MTProto</text>
+      <text x="1066" y="203" text-anchor="middle" fill="#8fa6be" font-size="11">LAN clients only</text>
+    </g>
+
+    <!-- Row 3: backend -->
+    <g>
+      <path d="M822 214v18" stroke="#4b6787" stroke-width="2"/>
+      <path d="M1066 214v18" stroke="#4b6787" stroke-width="2"/>
+      <path d="M822 232h244" stroke="#4b6787" stroke-width="2"/>
+      <path d="M944 192v40" stroke="#4b6787" stroke-width="2"/>
+
+      <rect x="862" y="232" width="164" height="34" rx="10" fill="#132b2a" stroke="#2dd4bf" stroke-opacity="0.55"/>
+      <text x="944" y="254" text-anchor="middle" fill="#f1f5f9" font-weight="700">tg-ws-proxy-rs :18004</text>
+    </g>
+  </g>
+</svg>

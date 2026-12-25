@@ -1,0 +1,10 @@
+# Telegram IPv6 CIDR prefixes (source: https://core.telegram.org/resources/cidr.txt)
+# Keenetic .bat import uses the classic IPv4 route syntax; add these as IPv6
+# static routes manually in the router UI or with the CLI, e.g.:
+#   ipv6 route 2001:b28:f23c::/48 Wireguard0
+# Replace Wireguard0 with your VPN interface name.
+2001:b28:f23c::/48
+2001:b28:f23d::/48
+2001:b28:f23f::/48
+2001:67c:4e8::/48
+2a0a:f280::/32

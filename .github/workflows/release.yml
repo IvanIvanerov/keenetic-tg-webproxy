@@ -1,0 +1,78 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - goarch: amd64
+            goarm: ""
+            name: linux-amd64
+          - goarch: arm64
+            goarm: ""
+            name: linux-arm64
+          - goarch: arm
+            goarm: "7"
+            name: linux-armv7
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Build ingress
+        env:
+          GOARCH: ${{ matrix.goarch }}
+          GOARM: ${{ matrix.goarm }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          mkdir -p dist
+          CGO_ENABLED=0 GOOS=linux go build -trimpath \
+            -ldflags "-s -w -X main.version=${version}" \
+            -o dist/tg-webproxy-ingress ./cmd/tg-webproxy-ingress
+          tar -C dist -czf "dist/tg-webproxy-ingress-${GITHUB_REF_NAME}-${{ matrix.name }}.tar.gz" tg-webproxy-ingress
+          rm dist/tg-webproxy-ingress
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ingress-${{ matrix.name }}
+          path: dist/*.tar.gz
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Checksums
+        run: |
+          cd artifacts
+          sha256sum *.tar.gz > SHA256SUMS
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" \
+            artifacts/*.tar.gz artifacts/SHA256SUMS \
+            --title "keenetic-tg-webproxy ${GITHUB_REF_NAME}" \
+            --generate-notes
