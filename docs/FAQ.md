@@ -45,6 +45,36 @@ and the IPv6 list; full steps are in
 [KEENETIC_ROUTING.md](KEENETIC_ROUTING.md). It complements KeenDNS and is not
 required for the proxy to work.
 
+## Does it have a monitoring dashboard?
+
+Yes. `tg-webproxy-tui` is a terminal dashboard installed alongside the services
+(no root needed; reads loopback admin endpoints only). Start it with
+`/opt/keenetic-tg-webproxy/bin/tg-webproxy-tui` or
+`npx github:IvanIvanerov/keenetic-tg-webproxy tui`. It has Overview, Sessions,
+Clients, Traffic, Events, and System tabs; `--once` prints one plain-text
+snapshot and `--once --json` prints machine-readable data. See
+[TUI.md](TUI.md).
+
+## Can the dashboard show Telegram users or accounts?
+
+No. The WEB proxy uses one shared MTProto secret and speaks encrypted MTProto;
+there is no per-user authentication or Telegram account identity visible to the
+server. KeenDNS also masks the real external client IP, so external clients
+usually appear under the router's LAN address. The **Clients** tab groups
+network activity by remote address and User-Agent; the **Sessions** tab shows
+active WebSocket relay sessions with a short hash fingerprint (never the raw
+token), client address, age, idle time, and byte counters. Message contents are
+never visible.
+
+## How are sessions counted? Why can relay sessions be higher than WebSocket sessions?
+
+The relay live counter comes from upstream `tproxy-server` `/metrics`
+(aggregate). Per-session rows come from WebSocket connections observed by the
+ingress on `/api/v1/ws`. After a disconnect the relay may keep a logical
+session during `reconnect_grace` (2 minutes), so relay live sessions can briefly
+exceed active WebSocket rows. Sessions created before the ingress restarted or
+non-WebSocket carrier modes are not tracked per session by the ingress.
+
 ## Why is there a separate ingress program? Why not patch `tproxy-server`?
 
 KeenDNS rewrites the `Host` header to the upstream IP address. Upstream

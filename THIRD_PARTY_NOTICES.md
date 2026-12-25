@@ -30,4 +30,6 @@ This project integrates with, but does not vendor, the following components.
 
 ## Go standard library
 
-- `tg-webproxy-ingress` is built with the Go standard library only.
+- `tg-webproxy-ingress` and `tg-webproxy-tui` are built with the Go standard
+  library only; the TUI does not depend on Bubble Tea, tcell, ncurses, or any
+  external package.

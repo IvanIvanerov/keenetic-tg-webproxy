@@ -31,8 +31,10 @@ jobs:
 
       - name: Build
         run: |
-          CGO_ENABLED=0 go build -trimpath -o /tmp/tg-webproxy-ingress ./cmd/tg-webproxy-ingress
+          CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=0.2.0" -o /tmp/tg-webproxy-ingress ./cmd/tg-webproxy-ingress
+          CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=0.2.0" -o /tmp/tg-webproxy-tui ./cmd/tg-webproxy-tui
           /tmp/tg-webproxy-ingress -version
+          /tmp/tg-webproxy-tui -version
 
       - name: Shellcheck
         run: |
@@ -48,8 +50,12 @@ jobs:
           python3 -m json.tool deploy/profiles.json.tmpl >/dev/null
 
       - name: Node launcher check
+        env:
+          TG_WEBPROXY_TUI_BIN: /tmp/tg-webproxy-tui
         run: |
           node --check bin/tg-webproxy.js
           node bin/tg-webproxy.js version
           node bin/tg-webproxy.js install --help >/dev/null
+          node bin/tg-webproxy.js tui --version
+          node bin/tg-webproxy.js tui --help >/dev/null
           node bin/tg-webproxy.js help | grep -q 'npx github:IvanIvanerov/keenetic-tg-webproxy'

@@ -85,6 +85,8 @@ KeenDNS.
   binaries, generates secrets, installs services, runs health checks, and prints
   a ready `tg://webproxy` link.
 - **Safe reinstall** — keeps the existing secret, token key, and public site.
+- **Monitoring dashboard** — `tg-webproxy-tui`: sessions, clients, traffic
+  charts, sanitized events, and system tabs; also `--once` / `--once --json`.
 - **Ready VPN routing list** — a Keenetic `.bat` file with Telegram's official
   CIDR subnets for routing Telegram traffic into a VPN connection.
 - **Linux/x86_64, systemd, Go 1.22+** (prebuilt binaries supported via flags).
@@ -190,10 +192,47 @@ VPN on the router complements the KeenDNS proxy: KeenDNS keeps handling the
 client → proxy path via its cloud, while the VPN carries the host → Telegram
 path.
 
+## Monitoring dashboard (TUI)
+
+<p align="center">
+  <img src="docs/assets/tui.svg" alt="tg-webproxy-tui dashboard with services, sessions, traffic and trends" width="100%">
+</p>
+
+The installer deploys `tg-webproxy-tui`, a dependency-free terminal dashboard:
+
+```bash
+/opt/keenetic-tg-webproxy/bin/tg-webproxy-tui          # interactive (no root needed)
+npx github:IvanIvanerov/keenetic-tg-webproxy tui       # same via the npx launcher
+/opt/keenetic-tg-webproxy/bin/tg-webproxy-tui --once   # plain-text snapshot
+/opt/keenetic-tg-webproxy/bin/tg-webproxy-tui --once --json
+```
+
+- **Overview** — service health, live relay and ingress counters, traffic
+  rates/totals, errors, and 2-minute trend charts.
+- **Sessions** — active and recently closed WebSocket relay sessions:
+  pseudonymous ID fingerprint, client IP, age, idle time, bytes up/down,
+  User-Agent.
+- **Clients** — activity grouped by remote address and User-Agent (KeenDNS
+  masks external IPs, so internet clients usually appear as the router
+  address).
+- **Traffic** — rolling sparklines for relay/ingress throughput, HTTP request
+  rate and session counts, plus cumulative counters.
+- **Events** — sanitized log of session issue, WebSocket open/close, proxy
+  errors and backend dial errors (no paths, queries, or tokens).
+- **System** — host load, memory, uptime, ingress config, relay metrics and
+  configured limits.
+
+Keys: `1-6` or `Tab`/`←`/`→` switch tabs · `↑`/`↓` select or scroll ·
+`PgUp`/`PgDn` move by ten · `p` pause · `r` refresh · `q` quit. The TUI reads
+loopback admin endpoints (`127.0.0.1:8084/stats`, `127.0.0.1:8083/metrics`),
+needs no root, and accepts custom admin URLs with `--ingress` / `--tproxy`.
+The ingress also exposes `/stats` (JSON schema 1) and `/metrics` (Prometheus)
+on its loopback admin listener. See [docs/TUI.md](docs/TUI.md).
+
 ## Verify
 
 ```bash
-# Use the built-in diagnostics (services, health, local site)
+# Use the built-in diagnostics (services, health, /stats, /metrics, local site)
 sudo ./scripts/doctor.sh
 
 # Public site through KeenDNS
@@ -233,6 +272,7 @@ See [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) for details.
 | `/opt/keenetic-tg-webproxy/bin/tg-ws-proxy` | MTProto → WebSocket bridge (`tg-ws-proxy-rs`) |
 | `/opt/keenetic-tg-webproxy/bin/tproxy-server` | upstream Telegram WEB proxy relay |
 | `/opt/keenetic-tg-webproxy/bin/tg-webproxy-ingress` | HTTP/WS + raw MTProto ingress |
+| `/opt/keenetic-tg-webproxy/bin/tg-webproxy-tui` | terminal monitoring dashboard |
 | `/etc/keenetic-tg-webproxy/config.json` | relay config (public hostname, limits, timeouts) |
 | `/etc/keenetic-tg-webproxy/profiles.json` | relay profile (`dd` + secret, backend, carrier) |
 | `/etc/keenetic-tg-webproxy/token.key` | 32-byte token signing key (mode `0600`) |
@@ -264,6 +304,8 @@ sudo ./scripts/uninstall.sh --purge  # removes the site too
   decisions.
 - [Operations](docs/OPERATIONS.md) — install options, KeenDNS, verification, secret
   rotation, updates, backup.
+- [Monitoring TUI](docs/TUI.md) — tabs, keys, data sources, JSON snapshot,
+  what "sessions" and "clients" mean, privacy and remote access.
 - [Keenetic routing](docs/KEENETIC_ROUTING.md) — import Telegram CIDR routes
   into a VPN connection on the Keenetic router (`.bat` file, IPv6, caveats).
 - [Troubleshooting](docs/TROUBLESHOOTING.md) — symptom → check → fix.
@@ -287,6 +329,11 @@ sudo ./scripts/uninstall.sh --purge  # removes the site too
   license file upstream at the pinned commit; this repository does not
   redistribute its source or binaries and builds it locally from upstream. Review
   upstream licensing before redistribution or commercial use.
+- The loopback admin endpoints (`/stats`, `/metrics` on ingress; `/metrics` on
+  tproxy-server) expose operational data such as client IPs, User-Agents and
+  hashed WebSocket session fingerprints — never tokens or request paths. Keep
+  them loopback-only and treat `tg-webproxy-tui --once --json` output as private
+  operational data.
 
 ## Contributing
 
@@ -299,7 +346,10 @@ Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) and
 bin/tg-webproxy.js         npx launcher (install / doctor / link / uninstall)
 package.json               npm package metadata for npx
 cmd/tg-webproxy-ingress/   Go ingress entry point
-internal/ingress/          ingress implementation and tests
+internal/ingress/          ingress implementation, stats collector, and tests
+cmd/tg-webproxy-tui/       terminal monitoring dashboard entry point
+internal/tui/              dashboard model, renderer, terminal handling, tests
+internal/monitor/          snapshot schema, relay metrics parser, formatting
 deploy/                    systemd units and config templates
 scripts/                   install.sh, uninstall.sh, doctor.sh
 tools/                     webproxy_probe.py, mtproto_probe.py

@@ -17,7 +17,11 @@ Security-relevant areas include:
 
 - `tg-webproxy-ingress` (`cmd/`, `internal/ingress/`): protocol demultiplexing,
   Host header rewrite, X-Forwarded-For handling, request logging, resource
-  limits, graceful shutdown.
+  limits, graceful shutdown, monitoring stats collection, and the loopback
+  `/stats` and `/metrics` admin endpoints.
+- `tg-webproxy-tui` (`cmd/tg-webproxy-tui/`, `internal/tui/`,
+  `internal/monitor/`): terminal escape sanitization, WebSocket session
+  fingerprinting, loopback-only data collection, and non-interactive output.
 - Installer and uninstaller scripts: file permissions, secret handling, pinned
   download/build integrity, systemd unit hardening.
 - Configuration templates and documentation that could lead operators to expose
@@ -38,3 +42,9 @@ in [docs/SECURITY.md](docs/SECURITY.md). In short:
 - The example public site is a placeholder; replace it with your own site.
 - The installer verifies the `tg-ws-proxy-rs` release SHA-256 and builds
   `tproxy-server` from a pinned git commit.
+- Monitoring endpoints (`/stats`, `/metrics`) are loopback-only. They expose
+  client IPs, User-Agents, and hashed WebSocket session IDs, but never tokens
+  or request paths; treat JSON snapshots from `tg-webproxy-tui --once --json`
+  as private operational data.
+
+See [docs/TUI.md](docs/TUI.md) for the monitoring data model and limitations.

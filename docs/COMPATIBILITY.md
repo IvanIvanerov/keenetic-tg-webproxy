@@ -65,6 +65,11 @@ Notes:
   `127.0.0.1:8084`; `tg-ws-proxy-rs` `127.0.0.1:18004` (configurable via
   installer options).
 - Python probes require Python 3 and `cryptography`.
+- `tg-webproxy-tui` targets Linux and ANSI-compatible terminals (xterm, kitty,
+  alacritty, tmux, ssh, Windows Terminal via SSH, etc.); minimum size 58×14,
+  recommended 80×24 or larger. Interactive mode requires a TTY and Linux;
+  `--once` / `--once --json` work without a TTY. The `/stats` JSON schema is
+  version 1.
 
 ## Pinned upstream versions
 

@@ -31,6 +31,7 @@ type Config struct {
 	RawBackend            string
 	PublicHost            string
 	AdminListen           string
+	Version               string
 	MaxConns              int
 	PeekTimeout           time.Duration
 	DialTimeout           time.Duration
@@ -47,6 +48,7 @@ func DefaultConfig() Config {
 		HTTPBackend:           "127.0.0.1:8082",
 		RawBackend:            "127.0.0.1:18004",
 		AdminListen:           "127.0.0.1:8084",
+		Version:               "dev",
 		MaxConns:              4096,
 		PeekTimeout:           5 * time.Second,
 		DialTimeout:           5 * time.Second,
@@ -185,6 +187,7 @@ type Server struct {
 	adminSrv  *http.Server
 	proxy     *httputil.ReverseProxy
 	transport *http.Transport
+	stats     *statsCollector
 
 	slots   chan struct{}
 	tracker *connTracker
@@ -202,6 +205,7 @@ func New(cfg Config, logger *log.Logger) (*Server, error) {
 	s := &Server{
 		cfg:     cfg,
 		logger:  logger,
+		stats:   newStatsCollector(cfg),
 		slots:   make(chan struct{}, cfg.MaxConns),
 		tracker: newConnTracker(),
 	}
@@ -230,25 +234,37 @@ func New(cfg Config, logger *log.Logger) (*Server, error) {
 		},
 		Transport:     s.transport,
 		FlushInterval: -1,
-		ErrorHandler: func(w http.ResponseWriter, _ *http.Request, err error) {
+		ErrorHandler: func(w http.ResponseWriter, req *http.Request, err error) {
 			// Never log the raw error: net/http transport errors include the
 			// request URL, which can carry bridge capabilities and session
 			// tokens in the query string or path.
-			s.logger.Printf("event=http_proxy_error class=%s", classifyProxyError(err))
+			class := classifyProxyError(err)
+			s.logger.Printf("event=http_proxy_error class=%s", class)
+			s.stats.proxyError(class, remoteIP(req.RemoteAddr))
 			http.Error(w, http.StatusText(http.StatusBadGateway), http.StatusBadGateway)
 		},
 	}
 	s.httpSrv = &http.Server{
-		Handler:           s.proxy,
+		Handler:           http.HandlerFunc(s.handleHTTP),
 		ReadHeaderTimeout: cfg.ReadHeaderTimeout,
 		IdleTimeout:       cfg.IdleTimeout,
 		MaxHeaderBytes:    64 << 10,
 		ErrorLog:          logger,
+		ConnState: func(_ net.Conn, state http.ConnState) {
+			switch state {
+			case http.StateNew:
+				s.stats.connOpened()
+			case http.StateClosed, http.StateHijacked:
+				s.stats.connClosed()
+			}
+		},
 	}
 	if cfg.AdminListen != "" {
 		mux := http.NewServeMux()
 		mux.HandleFunc("/healthz", s.handleHealthz)
 		mux.HandleFunc("/readyz", s.handleReadyz)
+		mux.HandleFunc("/stats", s.handleStats)
+		mux.HandleFunc("/metrics", s.handleMetrics)
 		s.adminSrv = &http.Server{
 			Handler:           mux,
 			ReadHeaderTimeout: 5 * time.Second,
@@ -297,6 +313,7 @@ func (s *Server) Run(ctx context.Context) error {
 		acceptErr <- s.acceptLoop(ctx)
 	}()
 
+	s.stats.serviceStarted()
 	s.logger.Printf("event=started listen=%s public_host=%s http_backend=%s raw_backend=%s admin_listen=%s",
 		s.cfg.Listen, s.cfg.PublicHost, s.cfg.HTTPBackend, s.cfg.RawBackend, s.cfg.AdminListen)
 
@@ -353,6 +370,7 @@ func (s *Server) Run(ctx context.Context) error {
 	case <-rawDone:
 	case <-shutdownCtx.Done():
 	}
+	s.stats.serviceStopped()
 	s.logger.Printf("event=stopped")
 	return runErr
 }
@@ -419,9 +437,14 @@ func (s *Server) handleConn(conn net.Conn) {
 }
 
 func (s *Server) handleRaw(client net.Conn, prefix []byte) {
+	s.stats.connOpened()
+	defer s.stats.connClosed()
+
+	clientIP := remoteIP(client.RemoteAddr().String())
 	backend, err := net.DialTimeout("tcp", s.cfg.RawBackend, s.cfg.DialTimeout)
 	if err != nil {
 		s.logger.Printf("event=raw_dial_error error=%q", err.Error())
+		s.stats.rawDialError(clientIP)
 		_ = client.Close()
 		return
 	}
@@ -433,8 +456,15 @@ func (s *Server) handleRaw(client net.Conn, prefix []byte) {
 	defer client.Close()
 	defer backend.Close()
 
+	raw := s.stats.rawOpened(clientIP)
+	defer raw.close()
+
 	if len(prefix) > 0 {
-		if _, err := backend.Write(prefix); err != nil {
+		n, err := backend.Write(prefix)
+		if n > 0 {
+			raw.addUp(uint64(n))
+		}
+		if err != nil {
 			return
 		}
 	}
@@ -443,15 +473,32 @@ func (s *Server) handleRaw(client net.Conn, prefix []byte) {
 	wg.Add(2)
 	go func() {
 		defer wg.Done()
-		_, _ = io.Copy(backend, client)
+		_, _ = io.Copy(&countingWriter{w: backend, add: raw.addUp}, client)
 		closeWrite(backend)
 	}()
 	go func() {
 		defer wg.Done()
-		_, _ = io.Copy(client, backend)
+		_, _ = io.Copy(&countingWriter{w: client, add: raw.addDown}, backend)
 		closeWrite(client)
 	}()
 	wg.Wait()
+}
+
+func (s *Server) handleHTTP(w http.ResponseWriter, r *http.Request) {
+	track := s.stats.beginHTTP(remoteIP(r.RemoteAddr), r.UserAgent(), r.Method, classifyRoute(r))
+	sw := &statsResponseWriter{
+		ResponseWriter: w,
+		track:          track,
+		protocolHeader: r.Header.Get("Sec-WebSocket-Protocol"),
+	}
+	s.proxy.ServeHTTP(sw, r)
+	if !sw.hijacked {
+		status := sw.status
+		if status == 0 {
+			status = http.StatusOK
+		}
+		track.finish(status, sw.bytes)
+	}
 }
 
 func (s *Server) handleHealthz(w http.ResponseWriter, r *http.Request) {
@@ -667,4 +714,11 @@ func (c *trackedConn) Close() error {
 	err := c.Conn.Close()
 	c.once.Do(func() { c.tracker.remove(c.Conn) })
 	return err
+}
+
+func (c *trackedConn) CloseWrite() error {
+	if closeWriter, ok := c.Conn.(interface{ CloseWrite() error }); ok {
+		return closeWriter.CloseWrite()
+	}
+	return nil
 }

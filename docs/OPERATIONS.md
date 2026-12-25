@@ -10,6 +10,8 @@
   `<LAN-IP>:8004` on this host (cloud mode). The installer never touches router
   settings.
 - Telegram Desktop 7.1+ (or another client implementing WEB proxy) for testing.
+- Any ANSI terminal (xterm-compatible, 80×24 recommended) for the optional
+  monitoring TUI; no extra packages or root are required for it.
 
 ## Install
 
@@ -50,6 +52,7 @@ Useful options (see `--help` for the full list):
 | `--tg-ws-proxy-bin PATH` | download | use a prebuilt `tg-ws-proxy` binary |
 | `--tproxy-server-bin PATH` | build pinned commit | use a prebuilt `tproxy-server` binary |
 | `--ingress-bin PATH` | build from repo | use a prebuilt ingress binary |
+| `--tui-bin PATH` | build from repo | use a prebuilt `tg-webproxy-tui` binary |
 | `--tg-ws-proxy-version` / `--tg-ws-proxy-sha256` | `2.9.1` + pinned SHA-256 | pin another release (SHA-256 required) |
 | `--tproxy-server-commit SHA` | pinned commit | build another upstream commit |
 | `--no-start` | off | install files and units without starting |
@@ -122,6 +125,36 @@ prints `resPQ OK` for each requested DC. Test DC `203` is sometimes slow or
 unavailable on Telegram's side; DCs 1–5 and media `-1..-5` are the meaningful
 check.
 
+## Monitoring and TUI
+
+The installer deploys `tg-webproxy-tui` alongside the services. It reads only
+loopback admin endpoints and needs no root:
+
+```bash
+/opt/keenetic-tg-webproxy/bin/tg-webproxy-tui            # interactive dashboard
+/opt/keenetic-tg-webproxy/bin/tg-webproxy-tui --once     # plain-text snapshot
+/opt/keenetic-tg-webproxy/bin/tg-webproxy-tui --once --json
+npx github:IvanIvanerov/keenetic-tg-webproxy tui          # via npx launcher
+sudo ./scripts/doctor.sh                                  # includes /stats and /metrics checks
+```
+
+Tabs: Overview, Sessions, Clients, Traffic, Events, System. Keys: `1-6` or
+`Tab` switch tabs, `↑`/`↓` select or scroll, `PgUp`/`PgDn`, `p` pause, `r`
+refresh, `q` quit. Use `--ingress URL` and `--tproxy URL` if you changed admin
+ports; `--config PATH` points at `config.json` for limits; `--no-color`
+disables ANSI colors. See [TUI.md](TUI.md) for data sources, privacy notes,
+and remote-access guidance (SSH tunnel to the loopback admin ports).
+
+The raw monitoring endpoints are:
+
+| Endpoint | Default | Purpose |
+|---|---|---|
+| ingress `/healthz` | `http://127.0.0.1:8084/healthz` | liveness |
+| ingress `/readyz` | `http://127.0.0.1:8084/readyz` | both backends reachable |
+| ingress `/stats` | `http://127.0.0.1:8084/stats` | JSON snapshot (schema version 1) |
+| ingress `/metrics` | `http://127.0.0.1:8084/metrics` | Prometheus text for ingress counters |
+| relay `/metrics` | `http://127.0.0.1:8083/metrics` | upstream tproxy-server Prometheus metrics |
+
 ## Client link and settings
 
 The installer prints the link and stores it at
@@ -147,6 +180,8 @@ sudo systemctl status tg-ws-proxy-rs tproxy-server tg-webproxy-ingress
 sudo journalctl -u tg-ws-proxy-rs -u tproxy-server -u tg-webproxy-ingress -f
 sudo systemctl restart tg-ws-proxy-rs tproxy-server tg-webproxy-ingress
 sudo ss -tlnp | grep -E ':(8004|8082|8083|8084|18004)\b'
+/opt/keenetic-tg-webproxy/bin/tg-webproxy-tui --once
+
 ```
 
 The ingress logs lifecycle events (`event=started`, `event=stopped`,
@@ -219,7 +254,8 @@ sudo /opt/keenetic-tg-webproxy/bin/tproxy-server \
 - To build a newer `tproxy-server`, pass `--tproxy-server-commit <40-hex>` after
   reviewing upstream changes (especially any Host/trusted-proxy behaviour).
 - For non-x86_64 hosts or offline installs, build the binaries elsewhere and
-  pass `--tg-ws-proxy-bin`, `--tproxy-server-bin`, and `--ingress-bin`.
+  pass `--tg-ws-proxy-bin`, `--tproxy-server-bin`, `--ingress-bin`, and
+  `--tui-bin`.
 
 ## Backup and restore
 
@@ -238,6 +274,7 @@ secret and token key).
 | `readyz` returns 503 | One backend is down: check `tg-ws-proxy-rs` and `tproxy-server`; verify ports in `ingress.env` match services (`ss -tlnp`). |
 | Client connects but Telegram stays offline | Use `webproxy_probe.py`: if bridge/session/WS succeed but DC probes fail, check `tg-ws-proxy-rs` logs and outbound access to Telegram DC WebSocket endpoints; if probes succeed, client version may lack WEB proxy support. |
 | Services fail at startup | `journalctl -u ... -n 100`; check `token.key` is 32 bytes, mode `0600`, owner `tgwebproxy`; check `profiles.json` mode `0600` owner `tgwebproxy`; port conflicts. |
+| TUI says offline or stale | Check `--ingress`/`--tproxy` match admin ports in `ingress.env`; run `tg-webproxy-tui --once`; see [TROUBLESHOOTING.md](TROUBLESHOOTING.md#tui). |
 | Installer cannot reach Go/git/GitHub | Install prerequisites or pass `--*-bin` prebuilt binaries. |
 
 Uninstall:

@@ -7,6 +7,8 @@
  * Works directly from GitHub without publishing to npm:
  *   npx github:IvanIvanerov/keenetic-tg-webproxy --hostname proxy.example.com
  *   npx github:IvanIvanerov/keenetic-tg-webproxy doctor --remote
+ *   npx github:IvanIvanerov/keenetic-tg-webproxy tui
+ *   npx github:IvanIvanerov/keenetic-tg-webproxy tui --once
  *   npx github:IvanIvanerov/keenetic-tg-webproxy uninstall --purge
  *
  * The launcher is a thin wrapper that runs the repository's bash scripts on
@@ -29,12 +31,14 @@ const ROOT = path.resolve(__dirname, '..');
 const IS_WINDOWS = process.platform === 'win32';
 const ETC_DIR = '/etc/keenetic-tg-webproxy';
 const LINK_FILE = path.join(ETC_DIR, 'tg-webproxy-link.txt');
+const TUI_INSTALLED_BIN = '/opt/keenetic-tg-webproxy/bin/tg-webproxy-tui';
 
 const HELP = `keenetic-tg-webproxy ${pkg.version} — Telegram WEB proxy behind KeenDNS
 
 Usage:
   npx github:IvanIvanerov/keenetic-tg-webproxy [install] [options]
   npx github:IvanIvanerov/keenetic-tg-webproxy doctor [--remote]
+  npx github:IvanIvanerov/keenetic-tg-webproxy tui [options]
   npx github:IvanIvanerov/keenetic-tg-webproxy link
   npx github:IvanIvanerov/keenetic-tg-webproxy uninstall [--purge]
   npx github:IvanIvanerov/keenetic-tg-webproxy version | help
@@ -43,6 +47,9 @@ Commands:
   install     Install or upgrade the stack on this Linux host (default).
               Requires root; the launcher uses sudo automatically.
   doctor      Run read-only health checks (--remote also probes KeenDNS).
+  tui         Open the terminal monitoring dashboard (sessions, clients,
+              traffic, events, system); no root required. Pass --once for a
+              plain-text snapshot or --once --json for machine-readable output.
   link        Print the generated tg://webproxy link from the config dir.
   uninstall   Stop and remove services, binaries, and configuration.
   version     Print the launcher version.
@@ -59,6 +66,7 @@ Install options (passed to scripts/install.sh):
   --tg-ws-proxy-bin PATH     prebuilt tg-ws-proxy binary
   --tproxy-server-bin PATH   prebuilt tproxy-server binary
   --ingress-bin PATH         prebuilt tg-webproxy-ingress binary
+  --tui-bin PATH             prebuilt tg-webproxy-tui binary
   --no-start                 install files and units without starting services
   --help                     show install.sh help and exit
 
@@ -66,6 +74,8 @@ Examples:
   npx github:IvanIvanerov/keenetic-tg-webproxy --hostname proxy.example.com
   npx github:IvanIvanerov/keenetic-tg-webproxy install --hostname proxy.example.com
   npx github:IvanIvanerov/keenetic-tg-webproxy doctor --remote
+  npx github:IvanIvanerov/keenetic-tg-webproxy tui
+  npx github:IvanIvanerov/keenetic-tg-webproxy tui --once --json
   npx github:IvanIvanerov/keenetic-tg-webproxy uninstall --purge
 
 After publishing to npm the same commands work as:
@@ -113,6 +123,43 @@ function runScript(scriptName, args) {
         fail('this command needs root privileges: re-run as root or install sudo. No sudo binary was found.');
       }
       fail('bash was not found on PATH; it is required to run the installer.');
+    }
+    fail(`failed to start ${command}: ${result.error.message}`);
+  }
+  if (result.signal) {
+    process.exit(1);
+  }
+  process.exit(typeof result.status === 'number' ? result.status : 1);
+}
+
+function runTUI(args) {
+  if (IS_WINDOWS) {
+    fail('the monitoring TUI runs on the target Linux host (WSL is not supported).');
+  }
+  let command;
+  let commandArgs;
+  const envBin = process.env.TG_WEBPROXY_TUI_BIN;
+  if (envBin && fs.existsSync(envBin)) {
+    command = envBin;
+    commandArgs = args;
+  } else if (fs.existsSync(TUI_INSTALLED_BIN)) {
+    command = TUI_INSTALLED_BIN;
+    commandArgs = args;
+  } else {
+    // Not installed yet: allow running the same TUI directly from the package
+    // checkout when Go is available (useful for `npx ... tui --once`).
+    const probe = spawnSync('go', ['version'], { stdio: 'ignore' });
+    if (!probe.error && probe.status === 0) {
+      command = 'go';
+      commandArgs = ['run', '-ldflags', `-X main.version=${pkg.version}`, './cmd/tg-webproxy-tui'].concat(args);
+    } else {
+      fail(`monitoring TUI is not installed at ${TUI_INSTALLED_BIN}; run the installer first, or install Go 1.22+ to run it from source.`);
+    }
+  }
+  const result = spawnSync(command, commandArgs, { stdio: 'inherit', cwd: ROOT });
+  if (result.error) {
+    if (result.error.code === 'ENOENT') {
+      fail(`failed to start ${command}: command not found.`);
     }
     fail(`failed to start ${command}: ${result.error.message}`);
   }
@@ -186,6 +233,10 @@ function main(argv) {
     case 'doctor':
     case 'check':
       runScript('scripts/doctor.sh', args.slice(1));
+      break;
+    case 'tui':
+    case 'monitor':
+      runTUI(args.slice(1));
       break;
     case 'uninstall':
     case 'remove':

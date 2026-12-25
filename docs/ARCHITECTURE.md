@@ -146,6 +146,9 @@ The full WEB proxy wire protocol is documented upstream in
   WebSocket/Upgrade support. Request paths and query strings are never logged by
   the ingress (they can contain capabilities, bootstrap tokens, and session
   tokens); upstream errors are logged only as a sanitized class.
+- The admin listener also exposes `/stats` (JSON monitoring snapshot, schema
+  version 1) and `/metrics` (Prometheus text) alongside `/healthz` and
+  `/readyz`.
 - Raw connections are copied bi-directionally to `raw_backend` with half-close
   propagation and keepalive.
 - Connection slots are bounded by `-max-conns` (default 4096).
@@ -153,6 +156,35 @@ The full WEB proxy wire protocol is documented upstream in
   `503` if either is unreachable.
 - On shutdown, new connections are refused, active HTTP requests get the shutdown
   timeout, and hijacked WebSockets and raw connections are closed.
+
+## Monitoring
+
+The ingress tracks monitoring data in-process without changing upstream
+`tproxy-server`:
+
+- An HTTP wrapper around the reverse proxy classifies requests by route
+  (`site`, `bridge`, `session`, `ws`, `carrier`, `other`), counts status
+  classes and response bytes, and records proxy errors as sanitized classes.
+- On a successful WebSocket upgrade (`/api/v1/ws`), the hijacked connection is
+  wrapped in a byte-counting connection that stays registered until close. The
+  session ID shown in the dashboard is `hex(sha256(token)[:4])` of the
+  `tproxy-v1.<token>` subprotocol value; the raw token never enters the stats
+  collector, snapshot, or event log.
+- Raw LAN MTProto connections are counted separately with bytes in both
+  directions; client activity is aggregated by remote address and User-Agent.
+- The collector keeps bounded rings of recent closed sessions and sanitized
+  events. Request paths, query strings, headers other than User-Agent, and
+  tokens are never stored.
+- `/stats` returns the snapshot as JSON; `/metrics` renders ingress counters in
+  Prometheus text format. Both are served only on the loopback admin listener.
+
+`tg-webproxy-tui` (in `internal/tui`) polls the ingress `/stats` and `/readyz`
+endpoints and the upstream relay `/metrics` endpoint, reads local `/proc`
+statistics for host info and the `limits` block from `config.json`, and renders
+an interactive dashboard using only the Go standard library and ANSI terminal
+escapes. The upstream relay only exposes aggregate metrics, so per-session rows
+come from the ingress WebSocket layer; see [TUI.md](TUI.md) for what is and is
+not observable.
 
 ## Design constraints and limits
 
@@ -164,5 +196,10 @@ The full WEB proxy wire protocol is documented upstream in
   to the LAN address only, or firewall port `8004` to the router/LAN.
 - KeenDNS terminates TLS for the public domain, so the relay's own TLS options
   (if any) are not used in this topology.
+- Monitoring knows no Telegram identity: the WEB proxy uses a shared secret and
+  KeenDNS does not forward the real client IP. "Clients" are network sources
+  (address + User-Agent) and "sessions" are WebSocket carriers, not Telegram
+  accounts. Non-WebSocket carrier modes are not tracked per session by the
+  ingress; the relay live counter from upstream `/metrics` still works.
 - The static example site is only a placeholder; upstream recommends each
   operator use their own website to avoid a shared active-probing signature.

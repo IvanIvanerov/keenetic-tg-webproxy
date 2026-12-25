@@ -1,6 +1,6 @@
 SHELL := /usr/bin/env bash
 GO ?= go
-VERSION ?= 0.1.0
+VERSION ?= 0.2.0
 BIN_DIR := dist
 
 .PHONY: all build fmt fmt-check vet test ci shellcheck python-check clean
@@ -11,6 +11,9 @@ build:
 	CGO_ENABLED=0 $(GO) build -trimpath \
 		-ldflags "-s -w -X main.version=$(VERSION)" \
 		-o $(BIN_DIR)/tg-webproxy-ingress ./cmd/tg-webproxy-ingress
+	CGO_ENABLED=0 $(GO) build -trimpath \
+		-ldflags "-s -w -X main.version=$(VERSION)" \
+		-o $(BIN_DIR)/tg-webproxy-tui ./cmd/tg-webproxy-tui
 
 fmt:
 	gofmt -w cmd internal

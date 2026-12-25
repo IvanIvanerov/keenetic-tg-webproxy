@@ -1,7 +1,7 @@
 {
   "name": "keenetic-tg-webproxy",
-  "version": "0.1.0",
-  "description": "Telegram WEB proxy behind KeenDNS: one-command installer and CLI for a Linux LAN host",
+  "version": "0.2.0",
+  "description": "Telegram WEB proxy behind KeenDNS: installer, npx launcher, and monitoring TUI for a Linux LAN host",
   "keywords": [
     "telegram",
     "web-proxy",
@@ -10,7 +10,11 @@
     "keenetic",
     "tproxy",
     "wss",
-    "proxy"
+    "proxy",
+    "tui",
+    "monitoring",
+    "dashboard",
+    "terminal"
   ],
   "license": "MIT",
   "author": "keenetic-tg-webproxy contributors",

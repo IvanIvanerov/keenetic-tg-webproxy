@@ -1,5 +1,47 @@
 # Changelog
 
+## 0.2.0 — 2026-12-25
+
+Monitoring release: terminal dashboard and ingress telemetry.
+
+- **New `tg-webproxy-tui` dashboard** (Go standard library only, no external
+  TUI dependencies): Overview, Sessions, Clients, Traffic, Events, and System
+  tabs; live refresh, pause, scrolling, selection, sparkline history, variable
+  terminal sizes, `--no-color` / `NO_COLOR`, and restored terminal state on
+  exit.
+- **Non-interactive modes**: `tg-webproxy-tui --once` prints a plain-text
+  snapshot, `--once --json` prints machine-readable data. Both work without a
+  TTY and without root.
+- **Ingress monitoring endpoints** on the existing loopback admin listener:
+  `/stats` (JSON schema version 1) and `/metrics` (Prometheus text). Tracks
+  connection/HTTP route/status/byte counters, active and recently closed
+  WebSocket sessions with SHA-256 token fingerprints (never raw tokens),
+  bidirectional WebSocket and raw MTProto byte counts, per-client activity
+  grouped by remote address + User-Agent, and a sanitized event ring buffer.
+- **Session correlation without patching upstream**: the ingress wraps proxied
+  HTTP responses and hijacked WebSocket connections, preserving Go's
+  `httputil.ReverseProxy` upgrade, flushing and half-close behaviour. Upstream
+  `tproxy-server` remains unmodified at its pinned commit; its loopback
+  `/metrics` supplies aggregate relay counters.
+- **Ingress hardening**: dynamic strings stored/rendered in monitoring data are
+  stripped of control characters; request paths, query strings, capabilities,
+  bootstrap tokens, and session tokens are never stored in monitoring data.
+- **Fixed raw MTProto half-close propagation**: `trackedConn` now forwards
+  `CloseWrite` to the underlying TCP connection, so a client closing its side
+  promptly finishes the backend copy instead of leaving a goroutine open.
+- **Installer / packaging**: installs `/opt/keenetic-tg-webproxy/bin/tg-webproxy-tui`,
+  adds `--tui-bin`, bumps service version to 0.2.0; `doctor.sh` checks the TUI
+  binary plus ingress `/stats` and `/metrics`; release workflow publishes TUI
+  binaries for linux-amd64, linux-arm64, and linux-armv7 next to the ingress
+  binaries.
+- **npx launcher**: new `tui` (alias `monitor`) command that runs the installed
+  TUI without root, or falls back to `go run ./cmd/tg-webproxy-tui` from the
+  package checkout; package version 0.2.0.
+- **Docs**: new [docs/TUI.md](docs/TUI.md) with tabs, keys, data sources,
+  session/client meaning, privacy notes, JSON schema, SSH-tunnel guidance, and
+  troubleshooting; updated README, README.ru, architecture, operations,
+  security, compatibility, FAQ, troubleshooting, and TUI screenshot/banner.
+
 ## 0.1.0 — 2026-12-25
 
 Initial public release.

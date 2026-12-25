@@ -42,6 +42,7 @@ func main() {
 		RawBackend:            *rawBackend,
 		PublicHost:            *publicHost,
 		AdminListen:           *adminListen,
+		Version:               version,
 		MaxConns:              *maxConns,
 		PeekTimeout:           *peekTimeout,
 		DialTimeout:           *dialTimeout,

@@ -94,6 +94,20 @@ permissions; check `ss -tlnp` for `127.0.0.1:8082` (`tproxy-server`) and
 - 502 from `public_upstream`: the local upstream web app is down.
 - `config.json` validation fails: regenerate with the installer.
 
+### TUI
+
+| Symptom | Check / fix |
+|---|---|
+| `error: stdout is not a terminal` | Run the TUI in a real terminal or use `tg-webproxy-tui --once` / `--once --json` for pipes/scripts. |
+| `Terminal too small` | Resize to at least 58×14 (80×24 recommended). |
+| `status: offline` and connection refused | Check `systemctl status tg-webproxy-ingress tproxy-server tg-ws-proxy-rs`; compare `--ingress` / `--tproxy` values with `LISTEN`/admin ports in `/etc/keenetic-tg-webproxy/ingress.env` (ingress admin `ADMIN_LISTEN`, default `127.0.0.1:8084`; tproxy admin default `127.0.0.1:8083`). |
+| `status: degraded`, values marked stale | One data source failed; last good values are kept. Check the error lines on Overview and `journalctl -u tg-webproxy-ingress -n 50`. |
+| Sessions tab empty but relay shows live sessions | No WebSocket is currently connected (relay keeps the logical session during reconnect grace), the ingress restarted after the session was created, or a non-WebSocket carrier is configured. Check `tg-webproxy-ingress` uptime and `ss -tnp | grep 8082`. |
+| No configured limits in System tab | Pass `--config /etc/keenetic-tg-webproxy/config.json` or make sure the file is readable; `config.json` is root-owned `0644` by default. |
+| `tg-webproxy-tui: command not found` | It is installed in `/opt/keenetic-tg-webproxy/bin/` (not in `PATH`). Use the full path or `npx github:IvanIvanerov/keenetic-tg-webproxy tui`. |
+| `tg-webproxy-tui` missing after upgrade | Re-run the installer (it builds and installs the TUI), or pass `--tui-bin` with a prebuilt binary. |
+| `tg-webproxy-ingress` fails `/stats` check in doctor | The running ingress binary is older than the installed release; re-run `sudo ./scripts/install.sh --hostname ...` to upgrade it. |
+
 ### KeenDNS returns 405 / timeout on a classic `tg://proxy` link
 
 Expected. KeenDNS does not pass raw TCP or `CONNECT` from the internet. Use the

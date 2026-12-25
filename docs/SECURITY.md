@@ -27,6 +27,27 @@
 - Back up `token.key` separately from the public site; losing it is harmless
   (generate a new one) but replacing it drops active sessions.
 
+## Monitoring endpoints and TUI
+
+- The ingress admin listener (`127.0.0.1:8084`) exposes `/healthz`, `/readyz`,
+  `/stats`, and `/metrics`; the ingress rejects a non-loopback
+  `--admin-listen`. The upstream relay admin listener (`127.0.0.1:8083`)
+  exposes `/healthz`, `/readyz`, and `/metrics`. Do not expose either listener
+  to untrusted networks.
+- `/stats` contains operational metadata: client IP addresses (usually the
+  KeenDNS router address), User-Agent strings (printable ASCII, truncated),
+  WebSocket session fingerprints, counters, and sanitized events. It never
+  contains request paths, query strings, bridge capabilities, bootstrap tokens,
+  session tokens, or Authorization headers.
+- `tg-webproxy-tui --once --json` includes the same snapshot; treat saved JSON
+  reports as private operational data. Use an SSH tunnel to the loopback admin
+  ports for remote monitoring instead of opening them.
+- The TUI strips control characters and escape sequences from dynamic values
+  before rendering, so a malicious User-Agent or event detail cannot inject
+  terminal escape sequences. `--no-color` / `NO_COLOR=1` disables styling.
+- Monitoring does not reveal Telegram accounts or message content; the shared
+  secret and the KeenDNS L7 proxy make those unavailable by design.
+
 ## Transport and exposure
 
 ```text
@@ -93,6 +114,10 @@ address. Consequently:
 - `scripts/doctor.sh` is read-only and never prints `profiles.json`, `token.key`,
   env files, or the client link; behind `--remote` it reads the link only to
   derive the secret for the probe and passes it through stdin.
+- The TUI launcher (`npx github:IvanIvanerov/keenetic-tg-webproxy tui`) runs
+  the installed `tg-webproxy-tui` without root, or falls back to `go run` from
+  the package checkout if the binary is not installed; it does not modify
+  services or configuration.
 - `tproxy-server` upstream had no license file at the pinned commit. This
   repository does not redistribute its source or binaries; review upstream
   licensing before redistribution or commercial use.

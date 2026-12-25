@@ -24,7 +24,8 @@ while [[ $# -gt 0 ]]; do
 Usage: sudo ./scripts/doctor.sh [--remote]
 
 Checks binaries, configuration, secrets permissions, systemd services,
-loopback health endpoints, and the local public site. With --remote it also
+loopback health endpoints (including /stats and /metrics), and the local
+public site. With --remote it also
 checks https://<hostname>/ and runs the end-to-end WEB proxy probe using the
 stored client link.
 
@@ -58,7 +59,7 @@ section() {
 }
 
 section "Binaries and configuration"
-for bin in tg-ws-proxy tproxy-server tg-webproxy-ingress; do
+for bin in tg-ws-proxy tproxy-server tg-webproxy-ingress tg-webproxy-tui; do
 	if [[ -x "$OPT_DIR/bin/$bin" ]]; then
 		ok "$OPT_DIR/bin/$bin"
 	else
@@ -170,6 +171,16 @@ if curl -fsS --max-time 3 "http://$ADMIN_LISTEN/readyz" >/dev/null 2>&1; then
 	ok "ingress /readyz at $ADMIN_LISTEN"
 else
 	fail "ingress /readyz returns not ready (check tproxy-server and tg-ws-proxy-rs)"
+fi
+if curl -fsS --max-time 3 "http://$ADMIN_LISTEN/stats" 2>/dev/null | grep -q '"schema_version":1'; then
+	ok "ingress /stats at $ADMIN_LISTEN (monitoring schema 1)"
+else
+	fail "ingress /stats is not returning a valid monitoring snapshot"
+fi
+if curl -fsS --max-time 3 -o /dev/null "http://$ADMIN_LISTEN/metrics" 2>/dev/null; then
+	ok "ingress /metrics at $ADMIN_LISTEN"
+else
+	fail "ingress /metrics is not answering"
 fi
 
 listen_port="${LISTEN##*:}"

@@ -18,7 +18,7 @@ readonly UNIT_DIR="/etc/systemd/system"
 readonly SERVICE_USER="tgwebproxy"
 readonly UNITS=(tg-ws-proxy-rs.service tproxy-server.service tg-webproxy-ingress.service)
 
-readonly VERSION="${VERSION:-0.1.0}"
+readonly VERSION="${VERSION:-0.2.0}"
 readonly PINNED_TGWSPROXY_VERSION="2.9.1"
 readonly PINNED_TGWSPROXY_SHA256="cb8ec03bf68480239adea15d5abdb52f86d60b3f4049b370ec30ea5f3ce8fc80"
 readonly PINNED_TPROXY_COMMIT="c8adb8b7c6b7fc46c12ae3acb68be9070c26a8e8"
@@ -39,6 +39,7 @@ TPROXY_COMMIT="$PINNED_TPROXY_COMMIT"
 TGWSPROXY_BIN=""
 TPROXY_BIN=""
 INGRESS_BIN=""
+TUI_BIN=""
 NO_START=0
 TMP_DIR=""
 
@@ -67,6 +68,7 @@ Options:
   --tg-ws-proxy-bin PATH     use a prebuilt tg-ws-proxy binary instead of downloading
   --tproxy-server-bin PATH   use a prebuilt tproxy-server binary instead of building
   --ingress-bin PATH         use a prebuilt tg-webproxy-ingress binary instead of building
+  --tui-bin PATH             use a prebuilt tg-webproxy-tui binary instead of building
   --no-start                 install files and units, but do not enable/start services
   -h, --help                 show this help
 EOF
@@ -159,6 +161,11 @@ while [[ $# -gt 0 ]]; do
 	--ingress-bin)
 		need_value "$@"
 		INGRESS_BIN="$2"
+		shift 2
+		;;
+	--tui-bin)
+		need_value "$@"
+		TUI_BIN="$2"
 		shift 2
 		;;
 	--no-start)
@@ -265,7 +272,7 @@ else
 fi
 [[ -f "$SITE_SRC/index.html" ]] || die "site directory must contain index.html: $SITE_SRC"
 
-for binary_opt in "$TGWSPROXY_BIN" "$TPROXY_BIN" "$INGRESS_BIN"; do
+for binary_opt in "$TGWSPROXY_BIN" "$TPROXY_BIN" "$INGRESS_BIN" "$TUI_BIN"; do
 	if [[ -n "$binary_opt" ]]; then
 		[[ -f "$binary_opt" && -x "$binary_opt" ]] || die "prebuilt binary is not executable: $binary_opt"
 	fi
@@ -358,6 +365,21 @@ else
 	INGRESS_SRC="$TMP_DIR/tg-webproxy-ingress"
 fi
 install -m 0755 -o root -g root "$INGRESS_SRC" "$OPT_DIR/bin/tg-webproxy-ingress"
+
+# --- tg-webproxy-tui (terminal monitoring dashboard) --------------------------
+note "Installing tg-webproxy-tui"
+if [[ -n "$TUI_BIN" ]]; then
+	TUI_SRC="$TUI_BIN"
+else
+	need_go "tg-webproxy-tui"
+	(
+		cd "$REPO_DIR"
+		CGO_ENABLED=0 GOTOOLCHAIN=local go build -trimpath -ldflags "-s -w -X main.version=$VERSION" \
+			-o "$TMP_DIR/tg-webproxy-tui" ./cmd/tg-webproxy-tui
+	) || die "failed to build tg-webproxy-tui (Go 1.22+ is required)"
+	TUI_SRC="$TMP_DIR/tg-webproxy-tui"
+fi
+install -m 0755 -o root -g root "$TUI_SRC" "$OPT_DIR/bin/tg-webproxy-tui"
 
 # --- secrets ------------------------------------------------------------------
 gen_hex() {
@@ -491,6 +513,9 @@ Proxy link:   $LINK
 Proxy server: $HOSTNAME_ARG
 Proxy secret: dd$SECRET
 Link file:    $LINK_FILE
+
+Monitoring TUI: $OPT_DIR/bin/tg-webproxy-tui
+  (or: npx github:IvanIvanerov/keenetic-tg-webproxy tui; snapshot: tg-webproxy-tui --once)
 
 Services: ${UNITS[*]}
   ingress listens on $LISTEN; KeenDNS HTTP proxy for $HOSTNAME_ARG must forward

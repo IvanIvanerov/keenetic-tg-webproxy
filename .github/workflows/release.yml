@@ -31,23 +31,25 @@ jobs:
           go-version-file: go.mod
           cache: false
 
-      - name: Build ingress
+      - name: Build binaries
         env:
           GOARCH: ${{ matrix.goarch }}
           GOARM: ${{ matrix.goarm }}
         run: |
           version="${GITHUB_REF_NAME#v}"
           mkdir -p dist
-          CGO_ENABLED=0 GOOS=linux go build -trimpath \
-            -ldflags "-s -w -X main.version=${version}" \
-            -o dist/tg-webproxy-ingress ./cmd/tg-webproxy-ingress
-          tar -C dist -czf "dist/tg-webproxy-ingress-${GITHUB_REF_NAME}-${{ matrix.name }}.tar.gz" tg-webproxy-ingress
-          rm dist/tg-webproxy-ingress
+          for bin in tg-webproxy-ingress tg-webproxy-tui; do
+            CGO_ENABLED=0 GOOS=linux go build -trimpath \
+              -ldflags "-s -w -X main.version=${version}" \
+              -o "dist/${bin}" "./cmd/${bin}"
+            tar -C dist -czf "dist/${bin}-${GITHUB_REF_NAME}-${{ matrix.name }}.tar.gz" "${bin}"
+            rm "dist/${bin}"
+          done
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ingress-${{ matrix.name }}
+          name: binaries-${{ matrix.name }}
           path: dist/*.tar.gz
           if-no-files-found: error
 
